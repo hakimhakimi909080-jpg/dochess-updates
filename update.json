@@ -1,6 +1,7 @@
 {
-  "versionName": "1.1",
-  "versionCode": 24,
-  "apkUrl": "https://github.com/hakimhakimi909080-jpg/dochess-updates/releases/download/v1.1/DoChess.Online_25.apk",
-  "notes": "DoChess Online versi 1.1 tersedia."
+  "versionName": "1.2",
+  "versionCode": 25,
+  "minVersionCode": 25,
+  "apkUrl": "https://github.com/hakimhakimi909080-jpg/dochess-updates/releases/download/v1.1/DoChess.Online_28.apk",
+  "notes": "Update required to play DoChess Online. Includes connection error popups."
 }
