@@ -1091,6 +1091,7 @@ function render(){if(cfg.mode==='pp'&&cfg.af&&S){const f=S.t==='b';if(flip!==f){
  if(kg>=0&&!st.e){const ck=keys.length+':'+kg;if(ck!==chkSeen){chkSeen=ck;const e=$('chkb');e.classList.remove('go');void e.offsetWidth;e.classList.add('go')}}
  const s$=$('st');s$.textContent=cfg.mode==='pz'&&pz?pzText(st):st.m;s$.className='status '+(S.t==='w'?'tnw':'tnb')+(st.e?' end':'')+(busy?' think':'')+(kg>=0&&!st.e?' incheck':'');
  if(st.e&&!endShown){endShown=true;setTimeout(()=>cutscene(st,()=>result(st)),650)}
+ if(st.e&&cfg.mode==='on'&&st.r==='stale')onRes('stale',null);
  caps();
  $('gmeta').textContent=gmetaText();
  let lg='';const L=log.length;for(let i=0;i<L;i+=2)lg+=`<span class="mn2"><b>${i/2+1}.</b><span class="pl2${i===L-1?' cur':''}">${log[i]}</span>${log[i+1]?`<span class="pl2${i+1===L-1?' cur':''}">${log[i+1]}</span>`:''}</span>`;
@@ -1470,7 +1471,9 @@ function onSync(d){
  if(r&&!over&&!endx){
   if(r.r==='disconnect'&&(r.w==='w'||r.w==='b')){clearInterval(oc.hb);clearInterval(oc.dt);oc.dt=null;oc.st='done';endx={m:r.w===humanC?'Opponent disconnected for 30 seconds. You win.':'You disconnected for 30 seconds. You lose.',e:1,r:'disconnect',w:r.w};render()}
   else if((r.r==='resign'||r.r==='time')&&r.w===humanC){endx={m:(oppC==='w'?'White':'Black')+(r.r==='resign'?' resigned.':' ran out of time.'),e:1,r:r.r,w:humanC};render()}
-  else if(r.r==='time'&&r.w===oppC&&clk[humanC]<=12000){endx={m:(humanC==='w'?'White':'Black')+' ran out of time.',e:1,r:'time',w:oppC};render()}}}
+  else if(r.r==='time'&&r.w===oppC&&clk[humanC]<=12000){endx={m:(humanC==='w'?'White':'Black')+' ran out of time.',e:1,r:'time',w:oppC};render()}
+  else if(r.r==='stale'&&!r.w){clearInterval(oc.hb);clearInterval(oc.dt);oc.dt=null;oc.st='done';endx={m:'Draw by stalemate.',e:1,r:'stale'};render()}}
+}
 function onIllegal(){if(over)return;endx={m:'Opponent sent an illegal move. You win.',e:1,r:'resign',w:humanC};render()}
 function onPost(m){oc.my.push(m.f+','+m.t+(m.pr?','+m.pr:''));myRef().update({m:oc.my,u:Date.now()}).catch(e=>showFirebaseError('Your move may not have reached the opponent',e))}
 function onRes(r,w){if(oc&&oc.res!==r+w){oc.res=r+w;clearInterval(oc.hb);clearInterval(oc.dt);oc.dt=null;oc.st='done';myRef().update({res:{r,w},st:'done',u:Date.now()}).catch(()=>{})}}
