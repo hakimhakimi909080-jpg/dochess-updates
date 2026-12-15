@@ -827,6 +827,15 @@ input:focus,select:focus,textarea:focus{outline:3px solid color-mix(in srgb,var(
 @media(max-width:380px){.screen:not(#game)>.wrap{padding-left:12px;padding-right:12px}#menu .mn{padding-left:12px;padding-right:12px}.tile{min-height:104px;padding:12px}.clk{min-width:72px;font-size:1.18rem}.cap{gap:6px;padding:4px}.cap .av{width:36px;height:36px}.pi2 .nm{font-size:.86rem}}
 @media(max-height:700px){#game>.wrap{padding-top:4px}.cap{height:48px;min-height:48px}.frame{padding:7px}.status{margin:6px 0}.bar.acts{margin-top:6px}.acts button{min-height:48px}}
 @media(prefers-reduced-motion:reduce){.screen.on{animation:none}.qplay,.tile,.nav button,.card,button{scroll-behavior:auto}}
+.move-brilliant-fx{position:absolute;left:0;top:0;width:12.5%;height:12.5%;z-index:4;pointer-events:none;transform:translate(calc(var(--x)*100%),calc(var(--y)*100%))}
+.move-brilliant-fx::before{content:"";position:absolute;inset:6%;border:2px solid rgba(255,221,112,.95);border-radius:50%;box-shadow:0 0 15px rgba(255,199,54,.7),inset 0 0 12px rgba(255,233,145,.32);animation:moveBrilliantRing .78s cubic-bezier(.15,.7,.25,1) both}
+.move-brilliant-fx::after{content:"✦";position:absolute;left:50%;top:50%;color:#fff3b0;font-size:clamp(17px,5vw,27px);line-height:1;text-shadow:0 0 5px #fff,0 0 14px #ffc83d;animation:moveBrilliantCore .72s ease-out both}
+.move-brilliant-fx b{position:absolute;left:50%;top:50%;color:#fff2ad;font-size:14px;line-height:1;text-shadow:0 0 9px #ffd45e;animation:moveBrilliantSpark .72s ease-out var(--delay) both}
+.move-brilliant-fx b:nth-child(1){--dx:-19px;--dy:-13px;--delay:0ms}.move-brilliant-fx b:nth-child(2){--dx:18px;--dy:-17px;--delay:35ms}.move-brilliant-fx b:nth-child(3){--dx:-16px;--dy:18px;--delay:65ms}.move-brilliant-fx b:nth-child(4){--dx:19px;--dy:14px;--delay:20ms}
+@keyframes moveBrilliantRing{0%{opacity:0;transform:scale(.38)}22%{opacity:1}100%{opacity:0;transform:scale(1.08)}}
+@keyframes moveBrilliantCore{0%{opacity:0;transform:translate(-50%,-50%) scale(.25) rotate(-30deg)}30%{opacity:1}100%{opacity:0;transform:translate(-50%,-50%) scale(1.18) rotate(32deg)}}
+@keyframes moveBrilliantSpark{0%{opacity:0;transform:translate(-50%,-50%) scale(.25)}25%{opacity:1}100%{opacity:0;transform:translate(calc(-50% + var(--dx)),calc(-50% + var(--dy))) scale(.82)}}
+@media(prefers-reduced-motion:reduce){.move-brilliant-fx::before,.move-brilliant-fx::after,.move-brilliant-fx b{animation:none!important;opacity:0!important}}
 </style>
 </head>
 <body>
@@ -1102,7 +1111,7 @@ function best(s,lv,cap){
  return bm}
 
 const cfg={lvl:2,side:'w',snd:1,vox:1,mode:'ai',tc:'300+0'};var stS={th:'auto'};
-let S,hist=[],log=[],sel=-1,flip=false,last=null,over=true,busy=false,endShown=false,els={},humanC='w',drag=null;
+let S,hist=[],log=[],sel=-1,flip=false,last=null,over=true,busy=false,endShown=false,els={},humanC='w',drag=null,moveFx=0,moveFxRendered=0;
 const B=$('board'),PL=$('pcs'),HL=$('hl');
 const human=()=>humanC,isAI=()=>cfg.mode==='ai';
 const xy=i=>{const x=i&7,y=i>>3;return flip?[7-x,7-y]:[x,y]};
@@ -1115,6 +1124,7 @@ function build(intro){PL.innerHTML='';els={};let k=0;PL.className=intro?'intro':
  if(intro)setTimeout(()=>PL.className='',1700)}
 function mv(m){
  const e=els[m.f];if(!e)return;
+ moveFx++;
  const ct=m.fl==='ep'?m.t+(S.t==='w'?8:-8):m.t,v=els[ct];
  if(v&&v!==e){v.classList.add('out');setTimeout(()=>v.remove(),280);delete els[ct]}
  delete els[m.f];els[m.t]=e;e.classList.remove('drag');place(e,m.t);e.style.zIndex=3;setTimeout(()=>e.style.zIndex='',300);
@@ -1172,16 +1182,16 @@ function status(){
  if((S.hm||0)>=100){over=true;return{m:'Draw by the 50-move rule.',e:1,r:'fifty'}}
  return{m:who+' to move'+(ck?' — Check!':'')+(busy?' (computer thinking...)':'')}}
 function render(){if(cfg.mode==='pp'&&cfg.af&&S){const f=S.t==='b';if(flip!==f){flip=f;for(const i in els)place(els[i],+i)}}
- const st=status(),tg=sel>=0?legal(S).filter(m=>m.f===sel):[];updateHomeLock();
+ const st=status(),tg=sel>=0?legal(S).filter(m=>m.f===sel):[],showMoveFx=!!last&&moveFx!==moveFxRendered;updateHomeLock();
  const kg=inChk(S)?S.b.indexOf(S.t==='w'?'K':'k'):-1;
  let h='';const add=(c,i)=>{const[x,y]=xy(i);h+=`<i class="h ${c}" style="--x:${x};--y:${y}"></i>`};
- if(last){add('last',last.f);add('last',last.t)}
+ if(last){add('last',last.f);add('last',last.t);if(showMoveFx){const[fx,fy]=xy(last.t);h+=`<span class="move-brilliant-fx" style="--x:${fx};--y:${fy}" aria-hidden="true"><b>✦</b><b>✦</b><b>✧</b><b>✦</b></span>`}}
  if(sel>=0)add('sel',sel);if(kg>=0){add('chk',kg);pseudo({b:S.b,t:S.t==='w'?'b':'w',cast:'',ep:-1}).filter(m=>m.t===kg).forEach(m=>add('chka',m.f))}
  tg.forEach(m=>{if(m.fl==='ck'||m.fl==='cq'){add('dot cst',m.t);add('ring cst',rkSq(m))}else add(S.b[m.t]||m.fl==='ep'?'ring':'dot',m.t)});
  for(let i=0;i<8;i++){
   h+=`<b class="co ${i%2?'d':'l'}" style="--x:0;--y:${i}">${flip?i+1:8-i}</b>`;
   h+=`<b class="co f ${(i+7)%2?'d':'l'}" style="--x:${i};--y:7">${'abcdefgh'[flip?7-i:i]}</b>`}
- HL.innerHTML=h;
+ HL.innerHTML=h;if(showMoveFx)moveFxRendered=moveFx;
  PL.querySelectorAll('.pc.chkp').forEach(e=>e.classList.remove('chkp'));if(kg>=0&&els[kg])els[kg].classList.add('chkp');
  if(kg>=0&&!st.e){const ck=keys.length+':'+kg;if(ck!==chkSeen){chkSeen=ck;const e=$('chkb');e.classList.remove('go');void e.offsetWidth;e.classList.add('go')}}
  const s$=$('st');s$.textContent=cfg.mode==='pz'&&pz?pzText(st):st.m;s$.className='status '+(S.t==='w'?'tnw':'tnb')+(st.e?' end':'')+(busy?' think':'')+(kg>=0&&!st.e?' incheck':'');
